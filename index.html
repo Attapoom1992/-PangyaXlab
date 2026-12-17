@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X-Lab maid เวอร์ชั่น 5.3 (Vindictus 264 Mode - Lookup Table)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Prompt', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .panel { background: rgba(30, 41, 59, 0.85); backdrop-filter: blur(10px); }
+        .btn-act { transition: transform 0.1s, background-color 0.15s; }
+        .btn-act:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="p-4 sm:p-6 min-h-screen flex flex-col items-center">
+
+    <!-- Header -->
+    <div class="w-full max-w-4xl flex items-center justify-between mb-6 pb-4 border-b border-slate-700">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-sky-400">X-Lab maid</h1>
+            <p class="text-xs text-slate-400">เวอร์ชั่น 5.3 (ฐาน 264 หลา | ระบบ Lookup Table แม่นยำสูง)</p>
+        </div>
+        <button id="btnTest" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg shadow-lg btn-act cursor-pointer">
+            ⚡ ปุ่มทดสอบค่ามาตรฐาน
+        </button>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- Controls -->
+        <div class="panel p-6 rounded-2xl shadow-xl space-y-5 border border-slate-700">
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1">ระยะหลุม (หลา)</label>
+                <input id="inDist" type="number" step="any" value="224.42" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sky-300 focus:outline-none focus:border-sky-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1">ความสูงหลุม (หน้า/หลัง +/-)</label>
+                <input id="inElev" type="number" step="any" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sky-300 focus:outline-none focus:border-sky-500">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">แรงลม (m)</label>
+                    <input id="inWind" type="number" step="any" value="5" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sky-300 focus:outline-none focus:border-sky-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">องศาลม (แกนใหม่ 0-90)</label>
+                    <input id="inAngle" type="number" step="any" value="60" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sky-300 focus:outline-none focus:border-sky-500">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1">ทิศทางลม</label>
+                <select id="windDir" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white focus:outline-none focus:border-sky-500">
+                    <option value="tail">ลมส่ง (ตามทิศทาง)</option>
+                    <option value="head">ลมต้าน (ย้อนทิศทาง)</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">ประเภทไม้</label>
+                    <select id="selClub" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white focus:outline-none focus:border-sky-500">
+                        <option value="Toma1w">1w Toma</option>
+                        <option value="Dunk1w">1w Dunk</option>
+                        <option value="Toma2w">2w Toma</option>
+                        <option value="Dunk2w">2w Dunk</option>
+                        <option value="Toma3w">3w Toma</option>
+                        <option value="Dunk3w">3w Dunk</option>
+                        <option value="Spike1w">Spike 1w</option>
+                        <option value="Toma1w2ps">1w Toma 2PS</option>
+                        <option value="Dunk1w1ps">1w Dunk 1PS</option>
+                        <option value="BS1w">BS 1w</option>
+                        <option value="Beam6i">Beam 6i</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">ลูกสปิน</label>
+                    <select id="selSpin" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white focus:outline-none focus:border-sky-500">
+                        <option value="8">8</option>
+                        <option value="9">9</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="panel p-6 rounded-2xl shadow-xl flex flex-col justify-between border border-slate-700">
+            <div>
+                <h2 class="text-xl font-bold text-slate-300 mb-4 border-b border-slate-700 pb-2">ผลการคำนวณ (Excel Lookup)</h2>
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center p-3 bg-slate-900/50 rounded-lg">
+                        <span class="text-slate-400">ชดเชยไลน์ (ช่อง):</span>
+                        <span id="outLine" class="text-2xl font-bold text-sky-400">0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-slate-900/50 rounded-lg">
+                        <span class="text-slate-400">ชดเชย PB (ช่อง):</span>
+                        <span id="outPB" class="text-2xl font-bold text-sky-300">0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-slate-900/50 rounded-lg">
+                        <span class="text-slate-400">เปอร์เซ็นต์แรงตี (%):</span>
+                        <span id="outPowPct" class="text-2xl font-bold text-amber-400">0.00%</span>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-slate-900/50 rounded-lg">
+                        <span class="text-slate-400">แรงตีจริง (หลา):</span>
+                        <span id="outPower" class="text-2xl font-bold text-emerald-400">0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-700 text-xs text-slate-500">
+                * ใช้ค่า Parameter และตารางเทียบค่า Hwi/VRI แบบแยกย่อยตามระยะจริง
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ข้อมูลตัวแปรจากเอกสาร Excel 264 ชุดใหม่
+        const CLUB_PARAMS = {
+            'Toma1w':    { F: 279.21, Hwi: [0.965, 0.685, 0.497], HPos: 1.440, HNeg: 1.190, VBase: 1.3577 },
+            'Dunk1w':    { F: 233.70, Hwi: [0.9815, 0.659, 0.4482], HPos: 0.9244, HNeg: 0.8120, VBase: 2.2003 },
+            'Toma2w':    { F: 263.00, Hwi: [1.015, 0.754, 0.595], HPos: 1.1559, HNeg: 0.9042, VBase: 1.7219 },
+            'Dunk2w':    { F: 216.70, Hwi: [1.011, 0.7085, 0.517], HPos: 0.7569, HNeg: 0.6857, VBase: 2.7597 },
+            'Toma3w':    { F: 245.68, Hwi: [1.024, 0.792, 0.596], HPos: 0.9266, HNeg: 0.7040, VBase: 2.0972 },
+            'Dunk3w':    { F: 198.86, Hwi: [1.031, 0.715, 0.516], HPos: 0.5586, HNeg: 0.4895, VBase: 3.6029 },
+            'Spike1w':   { F: 210.47, Hwi: [1.1088, 1.1088, 1.1088], HPos: 0.781, HNeg: 0.781, VBase: 2.7719 },
+            'Toma1w2ps': { F: 243.33, Hwi: [0.991, 0.685, 0.467], HPos: 2.3150, HNeg: 0.8423, VBase: 2.0172 },
+            'Dunk1w1ps': { F: 216.70, Hwi: [1.060, 0.7085, 0.467], HPos: 0.980, HNeg: 0.900, VBase: 4.058 },
+            'BS1w':      { F: 248.30, Hwi: [1.2168, 0.8559, 0.601], HPos: 1.1508, HNeg: 1.0433, VBase: 2.3502 },
+            'Beam6i':    { F: 212.71, Hwi: [1.000, 1.000, 1.000], HPos: 1.000, HNeg: 1.000, VBase: 1.000 }
+        };
+
+        // ฟังก์ชันเลือกใช้ Hwi แบบ Lookup Index ตามระยะ
+        function getHwiIndex(dist) {
+            if (dist > 250) return 0;
+            if (dist > 200) return 1;
+            return 2;
+        }
+
+        // ฟังก์ชันหลักคำนวณตามสูตร Excel ชุดใหม่
+        function calculate() {
+            const dist = parseFloat(document.getElementById('inDist').value) || 0;
+            const elev = parseFloat(document.getElementById('inElev').value) || 0;
+            const wind = parseFloat(document.getElementById('inWind').value) || 0;
+            const angleDeg = parseFloat(document.getElementById('inAngle').value) || 0;
+            const clubKey = document.getElementById('selClub').value;
+            const spin = parseInt(document.getElementById('selSpin').value) || 8;
+            const dir = document.getElementById('windDir').value;
+
+            const club = CLUB_PARAMS[clubKey];
+            if (!club) return;
+
+            // คำนวณ Sin/Cos ตามแกนระนาบสนาม
+            const rad = (angleDeg * Math.PI) / 180;
+            const sinVal = Math.sin(rad);
+            const cosVal = Math.cos(rad);
+
+            // 1. คำนวณผลกระทบความสูง (Elevation)
+            const hFactor = elev >= 0 ? club.HPos : club.HNeg;
+            const heightEffect = elev * hFactor;
+
+            // 2. Lookup ค่า Hwi ตามระยะ
+            const hwiVal = club.Hwi[getHwiIndex(dist)];
+
+            // 3. กำหนดค่า VRI (Wind Resistance Index) ตามทิศทางลมส่ง/ต้าน
+            // ในสูตร Excel แยกสัมประสิทธิ์ลมส่ง/ต้านชัดเจน
+            let vriFactor = dir === 'tail' ? 0.98 : 1.02; 
+
+            // 4. คำนวณแรงต้านลม (I)
+            const baseWindEffect = club.VBase * cosVal * wind * hwiVal * vriFactor;
+
+            // 5. คำนวณไลน์ C (ช่อง)
+            const lineC = baseWindEffect * sinVal;
+            const linePB = lineC * 4.605;
+
+            // 6. คำนวณพลังตีจริง (Power Yards) ครอบคลุม Factor สปิน
+            let power = dist + heightEffect + baseWindEffect;
+            if (spin === 9 && clubKey.includes('Toma')) {
+                power += 2.0; // ค่าชดเชยตามตาราง Spin 9
+            }
+
+            // 7. คำนวณเปอร์เซ็นต์แรงตี
+            const powerPct = (power / club.F) * 100;
+
+            // แสดงผล
+            document.getElementById('outLine').innerText = lineC.toFixed(2);
+            document.getElementById('outPB').innerText = linePB.toFixed(2);
+            document.getElementById('outPowPct').innerText = powerPct.toFixed(2) + '%';
+            document.getElementById('outPower').innerText = power.toFixed(2);
+        }
+
+        // ปุ่มกดทดสอบเคสตามโจทย์
+        document.getElementById('btnTest').addEventListener('click', () => {
+            document.getElementById('inDist').value = "224.42";
+            document.getElementById('inElev').value = "0";
+            document.getElementById('inWind').value = "5";
+            document.getElementById('inAngle').value = "60";
+            document.getElementById('windDir').value = "tail";
+            document.getElementById('selClub').value = "Dunk1w";
+            document.getElementById('selSpin').value = "8";
+            calculate();
+        });
+
+        // ผูก Event คำนวณสด
+        document.querySelectorAll('input, select').forEach(el => {
+            el.addEventListener('input', calculate);
+        });
+
+        // คำนวณครั้งแรกเมื่อโหลด
+        calculate();
+    </script>
+</body>
+</html>
