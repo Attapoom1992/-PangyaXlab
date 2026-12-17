@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>X-Lab maid เวอร์ชั่น 5.3 (Excel Logic)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                        mono: ['Inter', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Prompt', 'Inter', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+            transition: background 0.3s ease, color 0.3s ease;
+            margin: 0;
+        }
+
+        .protected-brand-vault {
+            position: relative;
+            user-select: none;
+            overflow: hidden;
+        }
+        .protected-brand-vault img, .protected-brand-vault canvas {
+            pointer-events: none;
+            user-select: none;
+        }
+        .protected-brand-shield {
+            position: absolute; inset: 0; z-index: 10; background: transparent;
+        }
+
+        body[data-weather="sunny"] {
+            background-color: #f1f5f9;
+            background-image:
+                radial-gradient(circle at 15% 0%, rgba(14, 165, 233, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 85% 5%, rgba(250, 204, 21, 0.14) 0%, transparent 42%);
+            color: #0f172a;
+        }
+        body[data-weather="rain"] {
+            background-color: #000000;
+            background-image:
+                radial-gradient(circle at 20% 0%, rgba(37, 99, 235, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 80% 10%, rgba(14, 116, 144, 0.07) 0%, transparent 40%);
+            color: #f8fafc;
+        }
+        body[data-weather="snow"] {
+            background-color: #374151;
+            background-image:
+                radial-gradient(circle at 20% 0%, rgba(226, 232, 240, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 80% 10%, rgba(148, 163, 184, 0.12) 0%, transparent 40%);
+            color: #f8fafc;
+        }
+
+        .panel-surface { transition: background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease; }
+        body[data-weather="sunny"] .panel-surface { background: rgba(255, 255, 255, 0.94); border: 1px solid #cbd5e1; box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.14); }
+        body[data-weather="rain"] .panel-surface { background: #09090b; border: 1px solid #27272a; box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.95); }
+        body[data-weather="snow"] .panel-surface { background: rgba(75, 85, 99, 0.88); border: 1px solid rgba(209, 213, 219, 0.28); box-shadow: 0 12px 26px -10px rgba(17, 24, 39, 0.55); }
+
+        .sub-box { transition: background-color 0.25s ease, border-color 0.25s ease; }
+        body[data-weather="sunny"] .sub-box { background-color: #f8fafc; border-color: #e2e8f0; }
+        body[data-weather="rain"] .sub-box { background-color: #050505; border-color: #1f1f23; }
+        body[data-weather="snow"] .sub-box { background-color: rgba(55, 65, 81, 0.78); border-color: rgba(209, 213, 219, 0.22); }
+
+        .num-input { transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease; }
+        body[data-weather="sunny"] .num-input { background-color: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+        body[data-weather="rain"] .num-input { background-color: #000000; color: #ffffff; border-color: #27272a; }
+        body[data-weather="snow"] .num-input { background-color: #1f2937; color: #f9fafb; border-color: rgba(209, 213, 219, 0.3); }
+
+        .white-result-card {
+            background: #ffffff; color: #0f172a; border: 1.5px solid #e2e8f0;
+            box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(15, 23, 42, 0.08);
+        }
+
+        @media (orientation: landscape) and (max-height: 560px) and (max-width: 960px) {
+            body { height: 100dvh; max-height: 100dvh; overflow: hidden !important; padding-bottom: 0 !important; }
+            #appShell { display: flex; flex-direction: row; width: 100vw; height: 100dvh; overflow: hidden; }
+            #leftSummaryPane { width: 40%; min-width: 245px; max-width: 380px; height: 100dvh; overflow-y: auto; overflow-x: hidden; z-index: 30; flex-shrink: 0; }
+            #topHeader { max-height: 80px; }
+            #rightControlsPane { flex: 1; height: 100dvh; overflow-y: auto; padding: 6px 8px 24px 8px; }
+            #workspaceGrid { grid-template-columns: 1fr !important; }
+        }
+        .weather-card-3d { transform-style: preserve-3d; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease; border-width: 2px; }
+        .weather-card-3d:hover { transform: translateY(-2px); }
+        .weather-card-3d.active { transform: translateY(-2px); }
+        .weather-card-3d.sunny-card { background: linear-gradient(145deg, #ffffff 0%, #e0f2fe 100%); color: #0f172a; border-color: #bae6fd; }
+        .weather-card-3d.sunny-card.active { border-color: #0284c7; box-shadow: 0 5px 0 #0369a1, 0 10px 20px rgba(2, 132, 199, 0.32); }
+        .weather-card-3d.rain-card { background: linear-gradient(145deg, #18181b 0%, #050505 100%); color: #f4f4f5; border-color: #27272a; }
+        .weather-card-3d.rain-card.active { border-color: #38bdf8; box-shadow: 0 5px 0 #0284c7, 0 10px 20px rgba(56, 189, 248, 0.25); }
+        .weather-card-3d.snow-card { background: linear-gradient(145deg, #9ca3af 0%, #6b7280 100%); color: #ffffff; border-color: #d1d5db; }
+        .weather-card-3d.snow-card.active { border-color: #f8fafc; box-shadow: 0 5px 0 #374151, 0 10px 22px rgba(248, 250, 252, 0.25); }
+
+        .btn-3d {
+            position: relative; user-select: none; cursor: pointer;
+            transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.08s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease;
+        }
+        body[data-weather="sunny"] .btn-3d { background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%); border: 1.5px solid #cbd5e1; color: #1e293b; box-shadow: 0 3.5px 0 #94a3b8; }
+        body[data-weather="rain"] .btn-3d { background: linear-gradient(180deg, #27272a 0%, #121215 100%); border: 1.5px solid #3f3f46; color: #e4e4e7; box-shadow: 0 3.5px 0 #000000; }
+        body[data-weather="snow"] .btn-3d { background: linear-gradient(180deg, #6b7280 0%, #4b5563 100%); border: 1.5px solid rgba(229, 231, 235, 0.35); color: #f9fafb; box-shadow: 0 3.5px 0 #1f2937; }
+
+        .btn-3d:active, .btn-3d.is-pressing { transform: translateY(3px) !important; box-shadow: none !important; }
+
+        .btn-3d.selected-sky { background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important; border-color: #bae6fd !important; color: #ffffff !important; transform: translateY(1.5px); }
+        .btn-3d.selected-violet { background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%) !important; border-color: #ddd6fe !important; color: #ffffff !important; transform: translateY(1.5px); }
+        .btn-3d.selected-ice { background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%) !important; border-color: #ffffff !important; color: #ffffff !important; transform: translateY(1.5px); }
+        .btn-3d.selected-amber { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%) !important; border-color: #fde68a !important; color: #ffffff !important; transform: translateY(1.5px); }
+        html.interaction-locked, body.interaction-locked { overflow: hidden !important; touch-action: none !important; }
+
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+
+        #windSliderBox { transition: border-color 0.2s ease, box-shadow 0.2s ease; cursor: pointer; }
+        #windSliderBox.is-armed { border-color: #38bdf8 !important; box-shadow: 0 0 0 2.5px rgba(56, 189, 248, 0.8) !important; }
+        
+        input[type=range].wind-slider { -webkit-appearance: none; background: transparent; cursor: pointer; }
+        input[type=range].wind-slider::-webkit-slider-runnable-track { height: 10px; border-radius: 9999px; background: linear-gradient(90deg, #38bdf8 0%, #10b981 52%, #f59e0b 80%, #f43f5e 100%); }
+        input[type=range].wind-slider::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 26px; height: 26px; border-radius: 9999px; background: #ffffff;
+            border: 3px solid #0284c7; box-shadow: 0 0 12px rgba(56, 189, 248, 0.8); margin-top: -8px;
+        }
+
+        #weather-fx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 45; }
+    </style>
+</head>
+<body data-weather="sunny" class="min-h-screen pb-12 selection:bg-sky-400 selection:text-slate-950">
+
+    <canvas id="weather-fx-canvas"></canvas>
+
+    <div id="appShell">
+        <div id="leftSummaryPane" class="contents">
+            <header id="topHeader" class="sticky top-0 z-30 min-h-[85px] backdrop-blur-md border-b pl-3 pr-3.5 py-1 flex items-center transition-colors duration-200 bg-white/90 border-slate-200">
+                <div class="w-full flex items-center justify-between gap-2.5">
+                    <div id="brandLogoVault" class="protected-brand-vault h-16 w-32 shrink-0 flex items-center">
+                        <canvas id="brandLogoCanvas" class="h-14 w-full object-contain block"></canvas>
+                        <div class="protected-brand-shield"></div>
+                    </div>
+                    <div class="flex-1 flex flex-col justify-center min-w-0">
+                        <h1 id="headerTitle" class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 truncate">X-Lab maid (Excel Sync)</h1>
+                        <span class="text-[10px] font-mono font-bold text-sky-600">เวอร์ชั่น 5.3 · โหมดตรรกะ Excel 100%</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="soundToggleBtn" type="button" class="btn-3d btn-3d-sky px-3 py-1 rounded-xl text-xs font-bold">🔊</button>
+                        <button id="resetAllBtn" type="button" class="btn-3d px-3 py-1 rounded-xl text-xs font-bold">รีเซ็ต</button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="max-w-4xl mx-auto px-3 pt-3 sticky top-[85px] z-20" id="resultCardWrapper">
+                <section class="white-result-card rounded-2xl p-4 space-y-3">
+                    <div class="grid grid-cols-2 gap-3 divide-x divide-slate-200">
+                        <div class="text-center pr-2 flex flex-col items-center justify-center">
+                            <div class="text-xs font-bold text-slate-500">ไลน์เป้าหมาย</div>
+                            <div class="flex items-center justify-center gap-1.5 mt-0.5">
+                                <span id="outAimArrow" class="text-lg font-black text-slate-400"></span>
+                                <span id="outAimLine" class="text-2xl font-mono font-black text-slate-900">0.00 ช่อง</span>
+                            </div>
+                        </div>
+                        <div class="text-center pl-2 flex flex-col items-center justify-center">
+                            <div class="text-xs font-bold text-slate-500">เกจแรงตี</div>
+                            <div id="outPowerYards" class="text-2xl font-mono font-black text-emerald-600 mt-0.5">0.00%</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 text-xs font-mono">
+                        <div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">
+                            <div class="font-bold text-[10px] text-rose-600">กรณี "ลมต้าน" (Headwind / 180°)</div>
+                            <div id="outHeadwindPower" class="text-sm font-extrabold mt-0.5">แรงตี: --%</div>
+                            <div id="outHeadwindLine" class="text-[11px]">ไลน์: -- ช่อง</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-800">
+                            <div class="font-bold text-[10px] text-sky-600">กรณี "ลมส่ง" (Tailwind / 0°)</div>
+                            <div id="outTailwindPower" class="text-sm font-extrabold mt-0.5">แรงตี: --%</div>
+                            <div id="outTailwindLine" class="text-[11px]">ไลน์: -- ช่อง</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span id="outActiveSpin" class="font-mono font-bold px-2.5 py-0.5 rounded-md bg-purple-100 text-purple-700 border border-purple-300">
+                                Spin --
+                            </span>
+                            <span id="outActiveShot" class="bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-300">
+                                --
+                            </span>
+                        </div>
+                        <span id="outClubInfo" class="font-mono font-bold text-slate-600">1W</span>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <main id="rightControlsPane" class="max-w-4xl mx-auto px-3 pt-3 space-y-3">
+            <section class="panel-surface rounded-2xl p-3">
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-weather="sunny" class="weather-card-3d sunny-card active py-2 rounded-xl text-center cursor-pointer">
+                        <div class="text-lg">☀️</div>
+                        <div class="text-xs font-extrabold">สดใส</div>
+                    </button>
+                    <button type="button" data-weather="rain" class="weather-card-3d rain-card py-2 rounded-xl text-center cursor-pointer">
+                        <div class="text-lg">🌧️</div>
+                        <div class="text-xs font-extrabold">ฝนตก</div>
+                    </button>
+                    <button type="button" data-weather="snow" class="weather-card-3d snow-card py-2 rounded-xl text-center cursor-pointer">
+                        <div class="text-lg">❄️</div>
+                        <div class="text-xs font-extrabold">หิมะ</div>
+                    </button>
+                </div>
+            </section>
+
+            <div id="workspaceGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <section class="lg:col-span-5 panel-surface rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold">เวกเตอร์ลม</h2>
+                        <span id="outWindSpeedPill" class="text-xs font-mono font-black text-sky-500">6 m</span>
+                    </div>
+
+                    <div id="windSliderBox" class="sub-box rounded-xl p-3 border-2">
+                        <input id="windSpeedSlider" type="range" min="1" max="10" step="1" value="6" class="w-full wind-slider">
+                        <div class="flex justify-between text-[9px] font-mono opacity-70 mt-1">
+                            <span>1m</span><span>6m</span><span>10m</span>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="sub-box p-2 rounded-xl border flex items-center justify-between gap-2">
+                            <input id="inputWindDeg" type="text" inputmode="decimal" value="30.0"
+                                class="num-input w-full h-10 px-3 rounded-xl border font-mono text-base font-black text-center text-sky-500 focus:outline-none">
+                            <span class="font-mono font-black text-sky-500">°</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" id="setHeadwind" data-deg="180" class="btn-3d btn-3d-sky py-2 rounded-lg font-bold text-xs">ลมต้าน (180°)</button>
+                            <button type="button" id="setTailwind" data-deg="0" class="btn-3d btn-3d-sky py-2 rounded-lg font-bold text-xs">ลมส่ง (0°)</button>
+                            <button type="button" id="setRightwind" data-deg="90" class="btn-3d btn-3d-sky py-2 rounded-lg font-bold text-xs">ขวางขวา (90°)</button>
+                            <button type="button" id="setLeftwind" data-deg="270" class="btn-3d btn-3d-sky py-2 rounded-lg font-bold text-xs">ขวางซ้าย (270°)</button>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="lg:col-span-7 space-y-3">
+                    <section class="panel-surface rounded-2xl p-4 space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="sub-box rounded-xl p-3 border">
+                                <label for="inputHoleDist" class="text-xs font-semibold block mb-1">ระยะหลุม (หลา)</label>
+                                <input id="inputHoleDist" type="text" inputmode="decimal" value="230.83"
+                                    class="num-input w-full px-3 py-2 rounded-xl border font-mono text-xl font-black">
+                            </div>
+                            <div class="sub-box rounded-xl p-3 border">
+                                <label for="inputElevation" class="text-xs font-semibold block mb-1">ความสูง/ต่ำ (เมตร)</label>
+                                <input id="inputElevation" type="text" inputmode="decimal" value="-3.1"
+                                    class="num-input w-full px-3 py-2 rounded-xl border font-mono text-xl font-black">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="panel-surface rounded-2xl p-4 space-y-3">
+                        <span class="text-xs font-semibold block">โหมดท่าตี (ล็อกรูปแบบ Spin ตาม Excel)</span>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button type="button" data-shot="backspin" data-spin="8" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold">ตีสปิน 8</button>
+                            <button type="button" data-shot="dunk" data-spin="10" class="shot-btn btn-3d selected-sky py-2.5 px-2 rounded-xl text-xs font-bold">ตีดั๊ง 10</button>
+                            <button type="button" data-shot="tomahawk" data-spin="7" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold">โทมาฮอว์ค 7</button>
+                            <button type="button" data-shot="spike" data-spin="7" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold">สไปค์ 7</button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script>
+        const EXCEL_DUNK_LOGIC = {
+            baseMaxDist: 264.0,
+            elevFactor: -0.32,
+            headwindPowerAdd: 0.38,
+            tailwindPowerSub: 0.32,
+            crosswindLineMult: 0.46,
+            spinTarget: 10
+        };
+
+        const WEATHER_MODIFIERS = {
+            sunny: { drift: 1.0, power: 1.0 },
+            rain:  { drift: 1.08, power: 0.98 },
+            snow:  { drift: 1.12, power: 0.96 }
+        };
+
+        const state = {
+            weather: 'sunny',
+            shotType: 'dunk',
+            spinCount: 10,
+            holeDist: 230.83,
+            elevationM: -3.1,
+            windSpeed: 6,
+            windDeg: 30.0,
+            soundEnabled: true
+        };
+
+        const el = {
+            brandLogoCanvas: document.getElementById('brandLogoCanvas'),
+            brandLogoVault: document.getElementById('brandLogoVault'),
+            soundToggleBtn: document.getElementById('soundToggleBtn'),
+            resetAllBtn: document.getElementById('resetAllBtn'),
+            outAimArrow: document.getElementById('outAimArrow'),
+            outAimLine: document.getElementById('outAimLine'),
+            outPowerYards: document.getElementById('outPowerYards'),
+            outHeadwindPower: document.getElementById('outHeadwindPower'),
+            outHeadwindLine: document.getElementById('outHeadwindLine'),
+            outTailwindPower: document.getElementById('outTailwindPower'),
+            outTailwindLine: document.getElementById('outTailwindLine'),
+            outActiveSpin: document.getElementById('outActiveSpin'),
+            outActiveShot: document.getElementById('outActiveShot'),
+            outClubInfo: document.getElementById('outClubInfo'),
+            windSpeedSlider: document.getElementById('windSpeedSlider'),
+            outWindSpeedPill: document.getElementById('outWindSpeedPill'),
+            inputWindDeg: document.getElementById('inputWindDeg'),
+            inputHoleDist: document.getElementById('inputHoleDist'),
+            inputElevation: document.getElementById('inputElevation')
+        };
+        function calculateExcelLogic() {
+            const wMod = WEATHER_MODIFIERS[state.weather] || WEATHER_MODIFIERS.sunny;
+            const baseDist = EXCEL_DUNK_LOGIC.baseMaxDist;
+            const distRatio = Math.min(state.holeDist / baseDist, 1.0);
+            const elevEffectPct = state.elevationM * EXCEL_DUNK_LOGIC.elevFactor;
+
+            const rad = (state.windDeg * Math.PI) / 180;
+            const cosWind = Math.cos(rad);
+            const sinWind = Math.sin(rad);
+
+            const isHeadwind = cosWind <= 0;
+
+            let livePowerPct = (distRatio * 100) + elevEffectPct;
+            if (isHeadwind) {
+                livePowerPct += (Math.abs(cosWind) * state.windSpeed * EXCEL_DUNK_LOGIC.headwindPowerAdd);
+            } else {
+                livePowerPct -= (cosWind * state.windSpeed * EXCEL_DUNK_LOGIC.tailwindPowerSub);
+            }
+            livePowerPct = (livePowerPct * wMod.power);
+
+            const headPower = ((distRatio * 100) + elevEffectPct + (state.windSpeed * EXCEL_DUNK_LOGIC.headwindPowerAdd)) * wMod.power;
+            const headLine = Math.abs(Math.sin((180 * Math.PI) / 180) * state.windSpeed * EXCEL_DUNK_LOGIC.crosswindLineMult * wMod.drift);
+
+            const tailPower = Math.max(10, ((distRatio * 100) + elevEffectPct - (state.windSpeed * EXCEL_DUNK_LOGIC.tailwindPowerSub)) * wMod.power);
+            const tailLine = Math.abs(Math.sin((0 * Math.PI) / 180) * state.windSpeed * EXCEL_DUNK_LOGIC.crosswindLineMult * wMod.drift);
+
+            const absCrossWind = Math.abs(sinWind) * state.windSpeed;
+            const liveLine = absCrossWind * EXCEL_DUNK_LOGIC.crosswindLineMult * wMod.drift;
+
+            el.outPowerYards.textContent = `${livePowerPct.toFixed(2)}%`;
+            el.outAimLine.textContent = `${liveLine.toFixed(2)} ช่อง`;
+            el.outAimArrow.textContent = liveLine > 0 ? (sinWind > 0 ? '▶' : '◀') : '';
+
+            el.outHeadwindPower.textContent = `แรงตี: ${headPower.toFixed(2)}%`;
+            el.outHeadwindLine.textContent = `ไลน์: ${headLine.toFixed(2)} ช่อง`;
+            el.outTailwindPower.textContent = `แรงตี: ${tailPower.toFixed(2)}%`;
+            el.outTailwindLine.textContent = `ไลน์: ${tailLine.toFixed(2)} ช่อง`;
+
+            el.outActiveSpin.textContent = `Spin ${state.spinCount}`;
+            el.outActiveShot.textContent = state.shotType === 'dunk' ? 'ตีดั๊ง 10' : state.shotType;
+        }
+
+        function bindEvents() {
+            document.querySelectorAll('.weather-card-3d').forEach(card => {
+                card.addEventListener('click', () => {
+                    document.querySelectorAll('.weather-card-3d').forEach(c => c.classList.remove('active'));
+                    card.classList.add('active');
+                    state.weather = card.dataset.weather;
+                    document.body.setAttribute('data-weather', state.weather);
+                    calculateExcelLogic();
+                });
+            });
+
+            document.querySelectorAll('.shot-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.shot-btn').forEach(b => b.className = 'shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold');
+                    btn.className = 'shot-btn btn-3d selected-sky py-2.5 px-2 rounded-xl text-xs font-bold';
+                    state.shotType = btn.dataset.shot;
+                    state.spinCount = parseInt(btn.dataset.spin, 10);
+                    calculateExcelLogic();
+                });
+            });
+
+            el.windSpeedSlider.addEventListener('input', (e) => {
+                state.windSpeed = parseInt(e.target.value, 10);
+                el.outWindSpeedPill.textContent = `${state.windSpeed} m`;
+                calculateExcelLogic();
+            });
+
+            el.inputWindDeg.addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                if (!isNaN(val)) state.windDeg = val;
+                calculateExcelLogic();
+            });
+
+            el.inputHoleDist.addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                if (!isNaN(val)) state.holeDist = val;
+                calculateExcelLogic();
+            });
+
+            el.inputElevation.addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                if (!isNaN(val)) state.elevationM = val;
+                calculateExcelLogic();
+            });
+
+            document.getElementById('setHeadwind').addEventListener('click', () => { el.inputWindDeg.value = '180'; state.windDeg = 180; calculateExcelLogic(); });
+            document.getElementById('setTailwind').addEventListener('click', () => { el.inputWindDeg.value = '0'; state.windDeg = 0; calculateExcelLogic(); });
+            document.getElementById('setRightwind').addEventListener('click', () => { el.inputWindDeg.value = '90'; state.windDeg = 90; calculateExcelLogic(); });
+            document.getElementById('setLeftwind').addEventListener('click', () => { el.inputWindDeg.value = '270'; state.windDeg = 270; calculateExcelLogic(); });
+
+            el.resetAllBtn.addEventListener('click', () => {
+                state.weather = 'sunny';
+                state.windSpeed = 6;
+                state.windDeg = 30.0;
+                state.holeDist = 230.83;
+                state.elevationM = -3.1;
+                el.windSpeedSlider.value = '6';
+                el.outWindSpeedPill.textContent = '6 m';
+                el.inputWindDeg.value = '30.0';
+                el.inputHoleDist.value = '230.83';
+                el.inputElevation.value = '-3.1';
+                calculateExcelLogic();
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            bindEvents();
+            calculateExcelLogic();
+        });
+    </script>
+</body>
+</html>
