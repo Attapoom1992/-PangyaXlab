@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>X-Lab maid เวอร์ชั่น 5.4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                        mono: ['Inter', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Prompt', 'Inter', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+            transition: background 0.3s ease, color 0.3s ease;
+            margin: 0;
+            background-color: #f1f5f9;
+            background-image:
+                radial-gradient(circle at 15% 0%, rgba(14, 165, 233, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 85% 5%, rgba(250, 204, 21, 0.14) 0%, transparent 42%);
+            color: #0f172a;
+        }
+        #fullWeatherCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 40;
+        }
+        .protected-brand-vault {
+            position: relative;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+        }
+        .protected-brand-vault img, .protected-brand-vault canvas {
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+        .protected-brand-shield {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            background: transparent;
+        }
+        .panel-surface {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.14);
+        }
+        .sub-box {
+            background-color: #f8fafc;
+            border-color: #e2e8f0;
+        }
+        .num-input {
+            background-color: #ffffff;
+            color: #0f172a;
+            border-color: #cbd5e1;
+        }
+        .white-result-card {
+            background: rgba(255, 255, 255, 0.97);
+            color: #0f172a;
+            border: 1.5px solid #e2e8f0;
+            box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(15, 23, 42, 0.08);
+        }
+        @media (orientation: landscape) and (max-height: 560px) and (max-width: 960px) {
+            body { height: 100dvh; max-height: 100dvh; overflow: hidden !important; padding-bottom: 0 !important; }
+            #appShell { display: flex; flex-direction: row; width: 100vw; height: 100dvh; overflow: hidden; }
+            #leftSummaryPane { width: 42%; min-width: 255px; max-width: 380px; height: 100dvh; display: flex; flex-direction: column; padding: 6px; gap: 6px; border-right: 1px solid rgba(148,163,184,0.28); overflow-y: auto; z-index: 30; flex-shrink: 0; }
+            #topHeader { position: relative !important; top: auto !important; height: auto !important; min-height: 62px !important; border-bottom: none !important; border-radius: 0.875rem; padding: 3px 8px 3px 0 !important; }
+            #brandLogoVault { height: 56px !important; width: 78px !important; }
+            #brandLogoCanvas { height: 54px !important; }
+            #headerTitle { font-size: 0.95rem !important; }
+            #headerVersionTag { font-size: 9px !important; padding: 1px 5px !important; }
+            #resetAllBtn { padding: 3px 8px !important; font-size: 11px !important; border-radius: 0.6rem !important; }
+            #resultCardWrapper { position: relative !important; top: auto !important; width: 100% !important; padding: 0 !important; margin: 0 !important; flex: 1 1 auto; display: flex; flex-direction: column; }
+            #stickyResultCard { position: relative !important; top: auto !important; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; padding: 7px 9px !important; border-radius: 0.875rem !important; }
+            #outAimLine, #outPowerYards, #outGaugeValue, #outSpinValue { font-size: clamp(1rem, 3.2vh, 1.35rem) !important; line-height: 1.15 !important; }
+            #rightControlsPane { flex: 1 1 auto; min-width: 0; height: 100dvh; overflow-y: auto; padding: 6px 8px 24px 8px !important; max-width: none !important; margin: 0 !important; }
+            #workspaceGrid { grid-template-columns: 1fr !important; }
+            #workspaceGrid > section, #workspaceGrid > div { grid-column: span 1 / span 1 !important; }
+        }
+        .btn-3d {
+            position: relative; user-select: none; cursor: pointer;
+            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+            border: 1.5px solid #cbd5e1; color: #1e293b;
+            box-shadow: 0 3.5px 0 #94a3b8, 0 5px 10px rgba(15, 23, 42, 0.08);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .btn-3d:active, .btn-3d.is-pressing { transform: translateY(3px) !important; box-shadow: 0 0.5px 0 #94a3b8 !important; }
+        .btn-3d.selected-sky {
+            background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+            border-color: #bae6fd !important; color: #ffffff !important;
+            transform: translateY(1.5px);
+            box-shadow: 0 2px 0 #0369a1, 0 0 14px rgba(14, 165, 233, 0.55) !important;
+        }
+        html.interaction-locked, body.interaction-locked { overflow: hidden !important; touch-action: none !important; }
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        #windSliderBox { touch-action: pan-y; user-select: none; cursor: pointer; }
+        #windSliderBox.is-armed { touch-action: none; border-color: #38bdf8 !important; box-shadow: 0 0 0 2.5px rgba(56,189,248,0.8) !important; }
+        #windSliderBox.is-sliding { border-color: #38bdf8 !important; box-shadow: 0 0 0 3px rgba(56,189,248,0.9) !important; }
+        input[type=range].wind-slider { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; touch-action: pan-y; }
+        #windSliderBox.is-armed input[type=range].wind-slider { touch-action: none; }
+        input[type=range].wind-slider::-webkit-slider-runnable-track { height: 10px; border-radius: 9999px; background: linear-gradient(90deg, #38bdf8 0%, #10b981 52%, #f59e0b 80%, #f43f5e 100%); }
+        input[type=range].wind-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 9999px; background: #fff; border: 3px solid #0284c7; margin-top: -8px; }
+        #windSliderBox:not(.is-armed) input[type=range].wind-slider { pointer-events: none; }
+        #windDialWrapper.is-armed { border-color: #38bdf8 !important; box-shadow: 0 0 0 2.5px rgba(56,189,248,0.8) !important; }
+        #windDialCanvas { touch-action: pan-y; user-select: none; cursor: pointer; }
+        #windDialCanvas.is-armed { touch-action: none; cursor: grab; }
+    </style>
+</head>
+<body class="min-h-screen pb-12 selection:bg-sky-400 selection:text-slate-950">
+    <canvas id="fullWeatherCanvas" aria-hidden="true"></canvas>
+    <div id="appShell">
+        <div id="leftSummaryPane" class="contents">
+            <header id="topHeader" class="sticky top-0 z-30 h-[117px] min-h-[117px] backdrop-blur-md border-b pl-0 pr-3.5 py-1 flex items-stretch bg-white/90 border-slate-200">
+                <div class="w-full max-w-4xl mx-auto h-full flex items-center justify-between gap-2.5 sm:gap-4">
+                    <div id="brandLogoVault" oncontextmenu="return false;" ondragstart="return false;" onselectstart="return false;"
+                         class="protected-brand-vault h-[108px] w-[142px] sm:w-[168px] shrink-0 rounded-r-2xl flex items-center justify-start pl-0.5 pr-1">
+                        <canvas id="brandLogoCanvas" class="h-[106px] w-full object-contain block" aria-label="X-Lab maid Logo"></canvas>
+                        <div class="protected-brand-shield"></div>
+                    </div>
+                    <div class="flex-1 h-full flex flex-col justify-end min-w-0 pb-1.5 pt-2 gap-1.5">
+                        <div class="w-full flex items-baseline justify-between gap-2">
+                            <h1 id="headerTitle" class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-none truncate">X-Lab maid</h1>
+                            <span id="headerVersionTag" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-600 border border-sky-400/40 shrink-0">เวอร์ชั่น 5.4</span>
+                        </div>
+                        <div class="w-full flex items-center justify-end gap-1.5">
+                            <button id="resetAllBtn" type="button" class="btn-3d px-3.5 py-1.5 rounded-xl text-xs font-bold">รีเซ็ต</button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="max-w-4xl mx-auto px-3 pt-3 sticky top-[117px] z-20" id="resultCardWrapper">
+                <section id="stickyResultCard" class="white-result-card rounded-2xl p-3.5 sm:p-4">
+                    <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+                        <div class="text-center rounded-xl bg-slate-50 border border-slate-200/80 py-2 px-2 flex flex-col items-center justify-center">
+                            <div class="text-[11px] sm:text-xs font-bold text-slate-500 tracking-wide">ไลน์</div>
+                            <div class="flex items-center justify-center gap-1 mt-0.5">
+                                <span id="outAimArrow" class="text-base sm:text-xl font-black text-sky-600"></span>
+                                <span id="outAimLine" class="text-xl sm:text-3xl font-mono font-black text-slate-900 tracking-tight leading-tight">0.00 ช่อง</span>
+                            </div>
+                        </div>
+                        <div class="text-center rounded-xl bg-slate-50 border border-slate-200/80 py-2 px-2 flex flex-col items-center justify-center">
+                            <div class="text-[11px] sm:text-xs font-bold text-slate-500 tracking-wide">เกจ</div>
+                            <div id="outGaugeValue" class="text-xl sm:text-3xl font-mono font-black text-sky-600 tracking-tight leading-tight mt-0.5">0.00%</div>
+                        </div>
+                        <div class="text-center rounded-xl bg-slate-50 border border-slate-200/80 py-2 px-2 flex flex-col items-center justify-center">
+                            <div class="text-[11px] sm:text-xs font-bold text-slate-500 tracking-wide">แรงตี</div>
+                            <div id="outPowerYards" class="text-xl sm:text-3xl font-mono font-black text-emerald-600 tracking-tight leading-tight mt-0.5">0.00 หลา</div>
+                        </div>
+                        <div class="text-center rounded-xl bg-slate-50 border border-slate-200/80 py-2 px-2 flex flex-col items-center justify-center">
+                            <div class="text-[11px] sm:text-xs font-bold text-slate-500 tracking-wide">สปิน</div>
+                            <div id="outSpinValue" class="text-xl sm:text-3xl font-mono font-black text-amber-600 tracking-tight leading-tight mt-0.5">0.00</div>
+                        </div>
+                    </div>
+                    <div id="resultMetaRow" class="mt-2.5 pt-2 border-t border-slate-200/80 flex items-center justify-between gap-1.5 text-[11px]">
+                        <span id="outActiveShotLabel" class="font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-300">Dunk 1W</span>
+                        <span id="outClubBadge" class="font-mono font-bold text-sky-600">1W · 264y</span>
+                    </div>
+                </section>
+            </div>
+        </div>
+        <main id="rightControlsPane" class="max-w-4xl mx-auto px-3 pt-3 space-y-3">
+            <div id="workspaceGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+                <section class="lg:col-span-5 panel-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-xs sm:text-sm font-bold">ลม</h2>
+                            <span id="windSliderStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-400/40 bg-slate-500/10 text-slate-500">🔒 แตะแถบเพื่อปลดล็อก</span>
+                        </div>
+                        <span id="outWindSpeedPill" class="text-xs font-mono font-black text-sky-500">1 m</span>
+                    </div>
+                    <div id="windSliderBox" class="sub-box rounded-xl px-3 py-3 border-2">
+                        <input id="windSpeedSlider" type="range" min="1" max="10" step="1" value="1" class="w-full wind-slider">
+                        <div class="flex justify-between text-[9px] font-mono font-semibold opacity-70 mt-1.5 px-0.5 pointer-events-none">
+                            <span>1m</span><span>2m</span><span>3m</span><span>4m</span><span>5m</span>
+                            <span>6m</span><span>7m</span><span>8m</span><span>9m</span><span>10m</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <div id="windDialWrapper" class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center shrink-0 rounded-full">
+                            <canvas id="windDialCanvas" class="w-full h-full rounded-full block"></canvas>
+                        </div>
+                        <div id="windDialReadout" class="mt-2 text-sm font-black text-sky-500">ลมส่งตรง</div>
+                        <div id="windDialStatusBadge" class="mt-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold border border-slate-400/40 bg-slate-500/10 text-slate-500">🔒 แตะวงล้อเพื่อปลดล็อก (คลิกทุก 15°)</div>
+                        <div class="w-full mt-2">
+                            <div class="sub-box flex items-center justify-center gap-1 p-2 rounded-xl border">
+                                <input id="inputWindDeg" type="text" inputmode="decimal" value="0.0" aria-label="องศาลม"
+                                    class="num-input w-full max-w-[140px] h-10 px-2 rounded-xl border font-mono text-base sm:text-lg font-black text-center text-sky-500 focus:outline-none focus:border-sky-400">
+                                <span class="text-sm font-mono font-black text-sky-500">°</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="lg:col-span-7 space-y-3">
+                    <section class="panel-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
+                        <div class="sub-box rounded-xl p-3 border focus-within:border-sky-400 transition">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="inputHoleDist" class="text-xs sm:text-sm font-semibold">ระยะหลุม (หลา)</label>
+                                <span id="outHoleDistBadge" class="text-xs font-mono font-bold text-sky-500">-- หลา</span>
+                            </div>
+                            <input id="inputHoleDist" type="text" inputmode="decimal" value="" placeholder="กรอกระยะหลุม..."
+                                class="num-input w-full px-3.5 py-2.5 rounded-xl border font-mono text-2xl sm:text-3xl font-black focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div class="sub-box rounded-xl p-3 border focus-within:border-emerald-400 transition">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="inputElevation" class="text-xs sm:text-sm font-semibold">ความสูงหลุม (m)</label>
+                                <span id="outElevBadge" class="text-xs font-mono font-bold text-emerald-500">-- m</span>
+                            </div>
+                            <input id="inputElevation" type="text" inputmode="text" value="" placeholder="เช่น -5.5 หรือ 4.2"
+                                class="num-input w-full px-3.5 py-2.5 rounded-xl border font-mono text-2xl sm:text-3xl font-black text-right focus:outline-none focus:border-emerald-400">
+                        </div>
+                    </section>
+
+                    <section class="panel-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
+                        <div class="sub-box rounded-xl p-2.5 border">
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="inputBaseClubDist" class="text-xs font-semibold opacity-85">ระยะหน้าไม้ 1W (หลา)</label>
+                                <span class="text-[11px] font-mono text-sky-500 font-bold">2W: -20y · 3W: -40y</span>
+                            </div>
+                            <input id="inputBaseClubDist" type="text" inputmode="numeric" value="264"
+                                class="num-input w-full px-3 py-1.5 rounded-lg border font-mono text-xl font-black focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-0.5">
+                            <button type="button" data-shot="tomahawk-1w" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold leading-tight">Tomahawk 1W</button>
+                            <button type="button" data-shot="tomahawk-2w" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold leading-tight">Tomahawk 2W</button>
+                            <button type="button" data-shot="tomahawk-3w" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold leading-tight">Tomahawk 3W</button>
+                            <button type="button" data-shot="tomahawk-1ps" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold leading-tight">Tomahawk 1PS</button>
+                            <button type="button" data-shot="dunk-1w" class="shot-btn btn-3d selected-sky py-2.5 px-2 rounded-xl text-xs font-bold leading-tight">Dunk 1W</button>
+                            <button type="button" data-shot="dunk-2w" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold leading-tight">Dunk 2W</button>
+                            <button type="button" data-shot="dunk-3w" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold leading-tight">Dunk 3W</button>
+                            <button type="button" data-shot="back-spin-1w" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold leading-tight">Back Spin 1W</button>
+                            <button type="button" data-shot="spike-1w" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold leading-tight">Spike 1W</button>
+                            <button type="button" data-shot="beam-6i" class="shot-btn btn-3d py-2.5 px-2 rounded-xl text-xs font-semibold leading-tight">Beam 6i</button>
+                        </div>
+                    </section>
+
+                    <section class="panel-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
+                        <div class="sub-box rounded-xl p-3 border focus-within:border-emerald-400 transition">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="inputSurfaceLie" class="text-xs sm:text-sm font-semibold">พื้นสนาม (%)</label>
+                                <span id="outLiePercent" class="text-xs font-mono font-bold text-emerald-500">100.00%</span>
+                            </div>
+                            <input id="inputSurfaceLie" type="text" inputmode="decimal" value="100" placeholder="กรอกเปอร์เซ็นต์พื้นสนาม..."
+                                class="num-input w-full px-3.5 py-2.5 rounded-xl border font-mono text-2xl sm:text-3xl font-black focus:outline-none focus:border-emerald-400">
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-0.5">
+                            <h2 class="text-xs sm:text-sm font-bold">ลูกกอล์ฟ (มุมมองด้านข้าง)</h2>
+                            <span id="outLieStateBadge" class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/50 text-xs font-bold text-emerald-600">แฟร์เวย์</span>
+                        </div>
+                        <div id="ballLieWrapper" class="w-full relative rounded-2xl overflow-hidden border-2 border-slate-700/60 bg-slate-950">
+                            <canvas id="ballLieCanvas" class="w-full h-52 block"></canvas>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script>
+        const _BRAND_REF_URL = 'https://file.kiwi/a40087c1#tqxJM7AOdXEXu1la5svL1w';
+        const state = { windDeg: 0, kind: 'tail', side: 'right', armed: null, activeShot: 'dunk-1w' };
+        const interactionLock = { scrollLocked: false };
+        let lastClickSector15 = 0;
+
+        const $ = (id) => document.getElementById(id);
+        const el = {
+            fullWeatherCanvas: $('fullWeatherCanvas'),
+            brandLogoCanvas: $('brandLogoCanvas'),
+            brandLogoVault: $('brandLogoVault'),
+            windDialCanvas: $('windDialCanvas'),
+            windDialWrapper: $('windDialWrapper'),
+            windDialStatusBadge: $('windDialStatusBadge'),
+            windDialReadout: $('windDialReadout'),
+            inputWindDeg: $('inputWindDeg'),
+            windSliderBox: $('windSliderBox'),
+            windSpeedSlider: $('windSpeedSlider'),
+            windSliderStatusBadge: $('windSliderStatusBadge'),
+            outWindSpeedPill: $('outWindSpeedPill'),
+            inputHoleDist: $('inputHoleDist'),
+            outHoleDistBadge: $('outHoleDistBadge'),
+            inputElevation: $('inputElevation'),
+            outElevBadge: $('outElevBadge'),
+            inputBaseClubDist: $('inputBaseClubDist'),
+            outClubBadge: $('outClubBadge'),
+            outActiveShotLabel: $('outActiveShotLabel'),
+            inputSurfaceLie: $('inputSurfaceLie'),
+            outLiePercent: $('outLiePercent'),
+            outAimArrow: $('outAimArrow'),
+            outAimLine: $('outAimLine'),
+            outGaugeValue: $('outGaugeValue'),
+            outPowerYards: $('outPowerYards'),
+            outSpinValue: $('outSpinValue'),
+            resetAllBtn: $('resetAllBtn')
+        };
+
+        function initProtectedBrandLogo() {
+            const canvas = el.brandLogoCanvas;
+            if (!canvas) return;
+            const dpr = window.devicePixelRatio || 1;
+            const logicalW = 168, logicalH = 108;
+            canvas.width = logicalW * dpr;
+            canvas.height = logicalH * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            function drawVectorEmblem() {
+                ctx.clearRect(0, 0, logicalW, logicalH);
+                const cx = logicalW / 2;
+                const aura = ctx.createRadialGradient(cx, 52, 10, cx, 54, 62);
+                aura.addColorStop(0, 'rgba(56,189,248,0.36)');
+                aura.addColorStop(0.65, 'rgba(16,185,129,0.18)');
+                aura.addColorStop(1, 'rgba(56,189,248,0)');
+                ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(cx, 54, 62, 0, Math.PI * 2); ctx.fill();
+                ctx.font = '900 25px Inter, Prompt, sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.lineWidth = 5; ctx.strokeStyle = '#0c4a6e'; ctx.strokeText('PANGYA', cx, 53);
+                ctx.fillStyle = '#e0f2fe'; ctx.fillText('PANGYA', cx, 53);
+                ctx.font = '900 21px Inter, Prompt, sans-serif';
+                ctx.strokeStyle = '#1e1b4b'; ctx.strokeText('X', cx - 30, 75);
+                ctx.fillStyle = '#f43f5e'; ctx.fillText('X', cx - 30, 75);
+                ctx.strokeStyle = '#0c4a6e'; ctx.strokeText('LAB', cx + 10, 75);
+                ctx.fillStyle = '#38bdf8'; ctx.fillText('LAB', cx + 10, 75);
+            }
+            drawVectorEmblem();
+            const probeImg = new Image();
+            probeImg.crossOrigin = 'anonymous';
+            probeImg.onload = () => {
+                ctx.clearRect(0, 0, logicalW, logicalH);
+                const s = Math.min(logicalW / probeImg.width, logicalH / probeImg.height);
+                ctx.drawImage(probeImg, (logicalW - probeImg.width * s) / 2, (logicalH - probeImg.height * s) / 2, probeImg.width * s, probeImg.height * s);
+            };
+            probeImg.onerror = drawVectorEmblem;
+            probeImg.src = _BRAND_REF_URL;
+        }
+        function drawWindDial() {
+            const canvas = el.windDialCanvas;
+            if (!canvas) return;
+            const dpr = window.devicePixelRatio || 1;
+            const size = canvas.getBoundingClientRect().width || 256;
+            canvas.width = size * dpr; canvas.height = size * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const cx = size / 2, cy = size / 2, r = size / 2 - 32;
+            ctx.clearRect(0, 0, size, size);
+
+            const grad = ctx.createRadialGradient(cx, cy, 6, cx, cy, r);
+            grad.addColorStop(0, '#ffffff'); grad.addColorStop(1, '#e0f2fe');
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fillStyle = grad; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(2,132,199,0.5)'; ctx.stroke();
+
+            for (let d = 0; d < 360; d += 15) {
+                const rad = (d * Math.PI) / 180, ux = Math.sin(rad), uy = -Math.cos(rad);
+                const isMajor = d % 45 === 0, inner = isMajor ? r - 10 : r - 6;
+                ctx.beginPath(); ctx.moveTo(cx + ux * inner, cy + uy * inner); ctx.lineTo(cx + ux * r, cy + uy * r);
+                ctx.lineWidth = isMajor ? 2.2 : 1.3;
+                ctx.strokeStyle = d % 90 === 0 ? '#0284c7' : (isMajor ? '#10b981' : 'rgba(15,23,42,0.32)');
+                ctx.stroke();
+            }
+
+            ctx.font = '700 10px Prompt, Inter, sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#059669'; ctx.fillText('ส่งตรง 0°', cx, cy - r - 13);
+            ctx.fillStyle = '#e11d48'; ctx.fillText('ต้านตรง 0°', cx, cy + r + 13);
+            ctx.fillStyle = '#0284c7';
+            ctx.fillText('ขวางขวา 90°', cx + r + 16, cy);
+            ctx.fillText('ขวางซ้าย 90°', cx - r - 16, cy);
+
+            const activeRad = (state.windDeg * Math.PI) / 180;
+            const canvasRot = Math.atan2(-Math.cos(activeRad), Math.sin(activeRad));
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(canvasRot);
+            ctx.beginPath();
+            ctx.moveTo(r - 6, 0); ctx.lineTo(r - 32, -16); ctx.lineTo(r - 28, -6);
+            ctx.lineTo(-r * 0.45, -5); ctx.lineTo(-r * 0.45 + 5, 0); ctx.lineTo(-r * 0.45, 5);
+            ctx.lineTo(r - 28, 6); ctx.lineTo(r - 32, 16); ctx.closePath();
+            ctx.fillStyle = '#38bdf8'; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = '#0f172a'; ctx.stroke();
+            ctx.restore();
+            ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fillStyle = '#0284c7'; ctx.fill();
+        }
+
+        const FullWeather = (() => {
+            const canvas = el.fullWeatherCanvas;
+            if (!canvas) return { sync: () => {}, step: () => {} };
+            const ctx = canvas.getContext('2d');
+            let vw = window.innerWidth, vh = window.innerHeight, rainAlpha = 0, snowAlpha = 0, timeSec = 0;
+            const drops = Array.from({ length: 100 }, (_, i) => ({ x: ((i * 73) % 1000) / 1000, y: ((i * 137) % 1000) / 1000, speed: 680 + (i % 4) * 190, len: 12 + (i % 3) * 6 }));
+            const snows = Array.from({ length: 80 }, (_, i) => ({ x: ((i * 89) % 1000) / 1000, y: ((i * 151) % 1000) / 1000, speed: 36 + (i % 4) * 16, r: 1.5 + (i % 3) * 1.1, drift: (i % 5) * 1.3 }));
+            function resize() { vw = window.innerWidth; vh = window.innerHeight; const dpr = Math.min(window.devicePixelRatio || 1, 2); canvas.width = vw * dpr; canvas.height = vh * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+            function sync(zone, phase) {
+                rainAlpha += (((zone === 'wet' && phase === 0) ? 1 : 0) - rainAlpha) * 0.14;
+                snowAlpha += (((zone === 'wet' && phase === 1) ? 1 : 0) - snowAlpha) * 0.14;
+            }
+            function step(dt) {
+                timeSec += dt; ctx.clearRect(0, 0, vw, vh);
+                if (rainAlpha > 0.01) {
+                    ctx.strokeStyle = `rgba(186,230,253,${0.32 * rainAlpha})`; ctx.lineWidth = 1.3;
+                    for (const d of drops) { d.y += (d.speed * dt) / vh; if (d.y > 1.05) d.y = -0.05; ctx.beginPath(); ctx.moveTo(d.x * vw, d.y * vh); ctx.lineTo(d.x * vw - d.len * 0.16, d.y * vh + d.len); ctx.stroke(); }
+                }
+                if (snowAlpha > 0.01) {
+                    ctx.fillStyle = `rgba(255,255,255,${0.78 * snowAlpha})`;
+                    for (const s of snows) { s.y += (s.speed * dt) / vh; if (s.y > 1.05) s.y = -0.04; ctx.beginPath(); ctx.arc(s.x * vw + Math.sin(timeSec + s.drift) * 6, s.y * vh, s.r, 0, Math.PI * 2); ctx.fill(); }
+                }
+            }
+            resize(); window.addEventListener('resize', resize);
+            return { sync, step };
+        })();
+        const BallScene = (() => {
+            const canvas = document.getElementById('ballLieCanvas');
+            const badge = document.getElementById('outLieStateBadge');
+            const ctx = canvas.getContext('2d');
+            let W = 340, H = 208;
+            const S = { value: 100, zone: 'fairway', sinkCur: 0.08, sinkTarget: 0.08, wetT: 0, phase: 0 };
+            const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+            function zoneOf(v) { return v >= 99 ? 'fairway' : v >= 96.5 ? 'wet' : v >= 87.5 ? 'rough' : 'sand'; }
+            function sinkFor(zone, v) { return zone === 'fairway' ? 0.08 : zone === 'wet' ? 0.12 : zone === 'rough' ? clamp(0.42 + (95 - v) * 0.07, 0.3, 0.85) : clamp(0.7 + (85 - v) * 0.032, 0.55, 1.2); }
+            function setValue(v) {
+                S.value = v; const z = zoneOf(v); S.sinkTarget = sinkFor(z, v);
+                if (z !== S.zone) { S.zone = z; S.wetT = 0; S.phase = 0; }
+                badge.textContent = z === 'wet' ? (S.phase === 0 ? 'ฝนตก' : 'หิมะตก') : (z === 'fairway' ? 'แฟร์เวย์' : z === 'rough' ? 'รัฟ' : 'ทราย');
+            }
+            function resize() { const r = canvas.getBoundingClientRect(); W = r.width || 340; H = r.height || 208; const dpr = window.devicePixelRatio || 1; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+            let last = performance.now();
+            function frame(now) {
+                const dt = Math.min(0.05, (now - last) / 1000); last = now;
+                S.sinkCur += (S.sinkTarget - S.sinkCur) * 0.12;
+                if (S.zone === 'wet') { S.wetT += dt; S.phase = Math.floor(S.wetT / 5) % 2; badge.textContent = S.phase === 0 ? 'ฝนตก' : 'หิมะตก'; }
+                FullWeather.sync(S.zone, S.phase); FullWeather.step(dt);
+                const R = Math.min(34, H * 0.165), gy = H * 0.68, cx = W / 2, cy = gy - R + S.sinkCur * R;
+                ctx.clearRect(0, 0, W, H);
+                const sky = ctx.createLinearGradient(0, 0, 0, gy);
+                sky.addColorStop(0, S.zone === 'wet' ? '#475569' : '#38bdf8'); sky.addColorStop(1, '#e0f2fe');
+                ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy);
+                const bg = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.35, 3, cx, cy, R);
+                bg.addColorStop(0, '#fff'); bg.addColorStop(0.7, '#d3dbe6'); bg.addColorStop(1, '#6b7a90');
+                ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = bg; ctx.fill();
+                ctx.fillStyle = S.zone === 'sand' ? '#e5bd6e' : (S.zone === 'rough' ? '#15803d' : '#22c55e');
+                ctx.fillRect(0, gy, W, H - gy);
+                requestAnimationFrame(frame);
+            }
+            resize(); window.addEventListener('resize', resize); requestAnimationFrame(frame);
+            return { setValue };
+        })();
+        // ข้อมูลอ้างอิงสภาพพื้น (Terreno) จากแผ่นงาน CC01 แถว 862-871
+        const TERRENO_TABLES = {
+            toma: [[0.70, 24.75], [0.75, 21.0], [0.80, 15.6], [0.85, 12.75], [0.90, 8.0], [0.92, 6.25], [0.95, 4.0], [0.97, 2.35], [0.98, 2.0], [1.00, 0]],
+            dunk: [[0.70, 24.75], [0.75, 20.75], [0.80, 16.0], [0.85, 11.75], [0.90, 7.5], [0.92, 5.9], [0.95, 3.7], [0.97, 2.1], [0.98, 1.5], [1.00, 0]],
+            bs:   [[0.70, 24.75], [0.75, 21.0], [0.80, 16.0], [0.85, 12.0], [0.90, 8.0], [0.92, 8.5], [0.95, 4.0], [0.97, 4.5], [0.98, 3.75], [1.00, 0]]
+        };
+
+        // ฟังก์ชัน Excel LOOKUP
+        function lookupTerreno(lieDecimal, tableKey) {
+            const tbl = TERRENO_TABLES[tableKey] || TERRENO_TABLES.toma;
+            let result = tbl[0][1];
+            for (const [k, v] of tbl) {
+                if (lieDecimal >= k) result = v;
+                else break;
+            }
+            return result;
+        }
+
+        // ฟังก์ชัน Lagrange Quadratic Interpolation (ตรงกับ CC01 100%)
+        function lagrange3(x, x0, x1, x2, y0, y1, y2) {
+            return y0 * ((x - x1) * (x - x2)) / ((x0 - x1) * (x0 - x2))
+                 + y1 * ((x - x0) * (x - x2)) / ((x1 - x0) * (x1 - x2))
+                 + y2 * ((x - x0) * (x - x1)) / ((x2 - x0) * (x2 - x1));
+        }
+
+        // ฟังก์ชัน Linear Interpolation 2 ช่วง (ตรงกับ CC01 สำหรับ 2W/3W/1PS)
+        function linearPct(x, b, c, d) {
+            return x <= c ? 80 + (x - d) / ((c - d) / 10) : 90 + (x - c) / ((b - c) / 10);
+        }
+
+        // พารามิเตอร์ทุกท่าพิเศษจากแผ่นงาน CC01 + CC04
+        const EXCEL_SPECS = {
+            'tomahawk-1w': { club:'1W', delta:0, ter:'toma', f:[279.21,246.8,215.23], hwi:[0.965,0.685,0.497], inf:[ -2.123357837352586, -30.115937204402343 ], vri:[1.013,1.01], h:[0.71,0.69], vMod:[0.95,1.25], pctDiv:[-4,-6.25], pctMul:[2.75,4], pctInfH:[0.016,0.016], mode:'lagrange', spin:false },
+            'tomahawk-2w': { club:'2W', delta:-20, ter:'toma', f:[263,234.18,205.3], hwi:[1.015,0.754,0.595], inf:[3.6,4], vri:[1.008,1.009], h:[0.85,0.64], vMod:[1,1.27], pctDiv:[-4,-6.25], pctMul:[2.75,4], pctInfH:[0.016,0.016], mode:'linear', spin:false },
+            'tomahawk-3w': { club:'3W', delta:-40, ter:'toma', f:[245.68,218.62,191.93], hwi:[1.024,0.792,0.596], inf:[3,2.75], vri:[1.01,1.006], h:[0.75,0.62], vMod:[1,1.25], pctDiv:[-4,-6.25], pctMul:[2.75,4], pctInfH:[0.016,0.016], mode:'linear', spin:false },
+            'tomahawk-1ps':{ club:'1W', delta:0, ter:'dunk', f:[243.33,210.17,178.67], hwi:[0.991,0.685,0.467], inf:[3.2,null], vri:[1.0131,1.0121], h:[1.81,0.671], vMod:[1,1.25], pctDiv:[-3,-6], pctMul:[2.75,5], pctInfH:[0.016,0.016], mode:'linear', is1PS:true, spin:true },
+            'dunk-1w':     { club:'1W', delta:0, ter:'dunk', f:[233.7,200.73,169.1], hwi:[0.9815,0.659,0.4482], inf:[-11.558079212643221,-1.2106777504826098], vri:[1.013,1.0123], h:[0.82,0.725], vMod:[1,1.3], pctDiv:[-4,-6.25], pctMul:[2.75,4], pctInfH:[0.016,0.013], mode:'lagrange', spin:true },
+            'dunk-2w':     { club:'2W', delta:-20, ter:'dunk', f:[216.7,186.39,158.36], hwi:[1.011,0.7085,0.517], inf:[2.4,3.5], vri:[1.012,1.0134], h:[0.83,0.76], vMod:[1,1.25], pctDiv:[-4,-6.25], pctMul:[2.75,4], pctInfH:[0.016,0.016], mode:'linear', spin:true },
+            'dunk-3w':     { club:'3W', delta:-40, ter:'dunk', f:[198.86,172.22,146.16], hwi:[1.031,0.715,0.516], inf:[2.45,2], vri:[1.0097,1.012], h:[0.715,0.664], vMod:[1,1.25], pctDiv:[-4,-6.25], pctMul:[2.75,4], pctInfH:[0.016,0.016], mode:'linear', spin:true },
+            'back-spin-1w':{ club:'1W', delta:0, ter:'bs', f:[248.3,216.08,185.3], hwi:[1.21687,0.8559,0.601], inf:[9,12.335909760492214], vri:[1.0155,1.014], h:[0.7971,0.7486], vMod:[0.95,1.27], pctDiv:[-4,-6.25], pctMul:[2.75,4], pctInfH:[0.016,0.016], mode:'lagrange', spin:true },
+            'spike-1w':    { club:'1W', delta:0, isSpike:true },
+            'beam-6i':     { club:'6I', delta:-60, isBeam6i:true }
+        };
+
+        function calculateExcelShot(shotKey, holeDistRaw, elev, windSpeed, windDeg, liePct, baseClubDist) {
+            const spec = EXCEL_SPECS[shotKey] || EXCEL_SPECS['dunk-1w'];
+            const activeClubDist = Math.max(30, baseClubDist + spec.delta);
+            const scaleTo264 = 264 / Math.max(50, baseClubDist);
+            const B1 = holeDistRaw * scaleTo264;
+            const B2 = elev, B3 = windSpeed, B4 = windDeg, B5 = 0, B7 = liePct / 100;
+            const cosW = Math.cos(B4 * Math.PI / 180);
+            const sinW = Math.sin(B4 * Math.PI / 180);
+            const isTail = (B4 <= 90 || B4 >= 270);
+
+            if (B1 <= 0) return { aimLine: 0, gaugePct: 0, powerYards: 0, spin: 0, club: spec.club, activeClubDist };
+
+            // กรณี Beam 6i
+            if (spec.isBeam6i) {
+                const gauge = Math.max(0, (B1 + (B2 * 0.8) - (cosW * B3 * 1.1)) / 140 * 100);
+                return { aimLine: sinW * B3 * 0.45, gaugePct: gauge, powerYards: (gauge / 100) * 140, spin: 0, club: spec.club, activeClubDist: 140 };
+            }
+
+            // กรณี Spike 1W (CC01 แถว 1009-1031)
+            if (spec.isSpike) {
+                const K = 41.9 * Math.pow(0.9972, 277.5 - B1);
+                const T = B1 / K;
+                const hwiII = 0.0287 * Math.pow(T, 2);
+                const infHPlus = 1.5 * Math.pow(1.008, 277.5 - B1);
+                const infHMinus = 1.3 * Math.pow(1.005, 277.5 - B1);
+                const altReal = B2 > 0 ? B2 * infHPlus : B2 * infHMinus;
+                const pctAlt = B2 > 0 ? (100 + altReal / -2.7) / 100 : (100 + altReal / -2.4) / 100;
+                const vReal = (B3 * cosW) * hwiII * pctAlt;
+                const distReal = isTail ? (B1 + altReal) - vReal : (B1 + altReal) + vReal;
+                const gauge = distReal > 255.499999
+                    ? ((distReal - 255.4999) * 10) / 22 + 90
+                    : ((distReal - 233.4999) * 9.92) / 22.25 + 80;
+                const aim = (B3 * sinW * hwiII) * pctAlt;
+                return { aimLine: aim, gaugePct: Math.max(0, gauge), powerYards: Math.max(0, (gauge / 100) * activeClubDist), spin: 0, club: spec.club, activeClubDist };
+            }
+
+            // กรณีปกติ (Toma / Dunk / BS / 1PS)
+            const [F100, F90, F80] = spec.f;
+            const [H100, H90, H80] = spec.hwi;
+            const distTerre = B1 + lookupTerreno(B7, spec.ter);
+            const hwi = lagrange3(distTerre, F100, F90, F80, H100, H90, H80);
+            const Hp = spec.h[0] * Math.pow(spec.vri[0], F100 - distTerre);
+            const Hm = spec.h[1] * Math.pow(spec.vri[1], F100 - distTerre);
+            const altReal = B2 > 0 ? B2 * Hp : B2 * Hm;
+
+            const infHP = spec.inf[0];
+            const infHM = spec.is1PS ? (B1 / (92 * Math.pow(1.0035, F100 - B1))) : spec.inf[1];
+            const infHFactor = distTerre > 0 ? ((100 + altReal / (altReal > 0 ? -infHP : -infHM)) / 100) : 1;
+
+            const vPos = cosW * B3 * hwi * spec.vMod[0] * (1 - altReal * spec.pctInfH[0]);
+            const vNeg = cosW * B3 * hwi * spec.vMod[1] * (1 - altReal * spec.pctInfH[1]);
+            const pctVP = (100 + (vPos * spec.pctMul[0] / spec.pctDiv[0])) / 100;
+            const pctVN = (100 + (vNeg * spec.pctMul[1] / spec.pctDiv[1])) / 100;
+
+            const aimBase = hwi * sinW * B3 * infHFactor;
+            const aimLine = isTail ? aimBase * pctVP : aimBase / pctVN;
+            const finalDist = isTail ? distTerre + altReal - vPos : distTerre + altReal + vNeg;
+
+            const gaugePct = spec.mode === 'lagrange'
+                ? lagrange3(finalDist, F100, F90, F80, 100, 90, 80)
+                : linearPct(finalDist, F100, F90, F80);
+
+            const modSpin = ((gaugePct % (20 / 72)) + (20 / 72)) % (20 / 72);
+            const spinVal = spec.spin ? ((modSpin < 0.08 || modSpin > (20 / 72) - 0.08) ? 9 : 8) : 0;
+
+            return {
+                aimLine: aimLine,
+                gaugePct: Math.max(0, gaugePct),
+                powerYards: Math.max(0, (gaugePct / 100) * activeClubDist),
+                spin: spinVal,
+                club: spec.club,
+                activeClubDist
+            };
+        }
+        function round1(v) { return Math.round(v * 10) / 10; }
+        function vibrate(isMajor) { try { if (navigator.vibrate) navigator.vibrate(isMajor ? 14 : 5); } catch (e) {} }
+
+        function recalculateSummary() {
+            const baseDist = Math.max(50, parseFloat(el.inputBaseClubDist.value) || 264);
+            const holeDist = Math.max(0, parseFloat(el.inputHoleDist.value) || 0);
+            const elev = parseFloat(el.inputElevation.value) || 0;
+            const liePct = Math.min(100, Math.max(50, parseFloat(el.inputSurfaceLie.value) || 100));
+            const windSpeed = Math.max(1, Math.min(10, parseFloat(el.windSpeedSlider.value) || 1));
+
+            const res = calculateExcelShot(state.activeShot, holeDist, elev, windSpeed, state.windDeg, liePct, baseDist);
+            const absLine = Math.abs(res.aimLine);
+
+            el.outAimLine.textContent = absLine.toFixed(2) + ' ช่อง';
+            el.outAimArrow.textContent = absLine < 0.01 ? '' : (res.aimLine > 0 ? '◀' : '▶');
+            el.outGaugeValue.textContent = res.gaugePct.toFixed(2) + '%';
+            el.outPowerYards.textContent = res.powerYards.toFixed(2) + ' หลา';
+            el.outSpinValue.textContent = res.spin.toFixed(2);
+            el.outClubBadge.textContent = res.club + ' · ' + Math.round(res.activeClubDist) + 'y';
+        }
+
+        let audioCtx = null;
+        function ensureAudio() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            } catch (e) { return null; }
+        }
+        function playClick(isMajor) {
+            const ctx = ensureAudio(); if (!ctx) return;
+            const t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+            osc.type = 'square'; osc.frequency.setValueAtTime(isMajor ? 2100 : 1500, t);
+            g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+            osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.04);
+        }
+
+        function lockPageScroll() { interactionLock.scrollLocked = true; document.documentElement.classList.add('interaction-locked'); document.body.classList.add('interaction-locked'); }
+        function unlockPageScroll() { interactionLock.scrollLocked = false; document.documentElement.classList.remove('interaction-locked'); document.body.classList.remove('interaction-locked'); }
+        function syncArmedUI() {
+            el.windDialWrapper.classList.toggle('is-armed', state.armed === 'dial');
+            el.windDialCanvas.classList.toggle('is-armed', state.armed === 'dial');
+            el.windDialStatusBadge.textContent = state.armed === 'dial' ? '🔓 หมุนอิสระ (คลิกทุก 15°)' : '🔒 แตะวงล้อเพื่อปลดล็อก (คลิกทุก 15°)';
+            el.windSliderBox.classList.toggle('is-armed', state.armed === 'slider');
+            el.windSliderStatusBadge.textContent = state.armed === 'slider' ? '🔓 พร้อมปรับแรงลม' : '🔒 แตะแถบเพื่อปลดล็อก';
+        }
+        function setArmed(t) { state.armed = t; syncArmedUI(); }
+
+        function describeWind(theta) {
+            if (theta > 0 && theta < 180) state.side = 'right';
+            else if (theta > 180 && theta < 360) state.side = 'left';
+            if (theta < 90 || theta > 270) state.kind = 'tail';
+            else if (theta > 90 && theta < 270) state.kind = 'head';
+            let rel = theta <= 90 ? theta : theta <= 180 ? 180 - theta : theta <= 270 ? theta - 180 : 360 - theta;
+            const sideTxt = state.side === 'right' ? 'ขวา' : 'ซ้าย';
+            const text = theta === 0 ? 'ลมส่งตรง' : theta === 180 ? 'ลมต้านตรง' : (theta === 90 || theta === 270) ? 'ลมขวาง ' + sideTxt : (state.kind === 'tail' ? 'ลมส่ง ' : 'ลมต้าน ') + sideTxt + ' ' + rel.toFixed(1) + '°';
+            return { rel, text };
+        }
+
+        function setWindAngleDeg(rawDeg, syncInput, audible) {
+            const norm = round1(((rawDeg % 360) + 360) % 360);
+            const finalDeg = norm >= 360 ? 0 : norm;
+            const sector = Math.floor(finalDeg / 15);
+            if (sector !== lastClickSector15) { lastClickSector15 = sector; if (audible) { playClick(finalDeg % 90 < 15); vibrate(finalDeg % 90 < 15); } }
+            state.windDeg = finalDeg;
+            const info = describeWind(finalDeg);
+            if (syncInput && document.activeElement !== el.inputWindDeg) el.inputWindDeg.value = info.rel.toFixed(1);
+            el.windDialReadout.textContent = info.text;
+            drawWindDial(); recalculateSummary();
+        }
+        function setupWindDialEvents() {
+            const canvas = el.windDialCanvas;
+            let dragging = false;
+            const update = (cx, cy) => {
+                const r = canvas.getBoundingClientRect();
+                setWindAngleDeg((Math.atan2(cx - (r.left + r.width / 2), -(cy - (r.top + r.height / 2))) * 180) / Math.PI, true, true);
+            };
+            canvas.addEventListener('pointerdown', (e) => {
+                ensureAudio();
+                if (state.armed !== 'dial') { setArmed('dial'); vibrate(true); return; }
+                e.preventDefault(); dragging = true; lockPageScroll(); update(e.clientX, e.clientY);
+            });
+            canvas.addEventListener('pointermove', (e) => { if (dragging && state.armed === 'dial') { e.preventDefault(); update(e.clientX, e.clientY); } });
+            const end = () => { if (dragging) { dragging = false; unlockPageScroll(); } };
+            canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+        }
+
+        function sanitizeNumber(input, allowNeg) {
+            let v = input.value.replace(',', '.');
+            const neg = allowNeg && v.trim().startsWith('-');
+            v = v.replace(/[^0-9.]/g, '');
+            const i = v.indexOf('.');
+            if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '');
+            input.value = (neg ? '-' : '') + v;
+        }
+
+        function setupInputs() {
+            el.windSliderBox.addEventListener('pointerdown', (e) => { if (state.armed !== 'slider') { e.preventDefault(); setArmed('slider'); vibrate(true); return; } el.windSliderBox.classList.add('is-sliding'); });
+            el.windSpeedSlider.addEventListener('input', () => { el.outWindSpeedPill.textContent = el.windSpeedSlider.value + ' m'; recalculateSummary(); });
+            el.inputHoleDist.addEventListener('input', () => { sanitizeNumber(el.inputHoleDist, false); const v = parseFloat(el.inputHoleDist.value); el.outHoleDistBadge.textContent = Number.isNaN(v) ? '-- หลา' : v.toFixed(2) + ' หลา'; recalculateSummary(); });
+            el.inputElevation.addEventListener('input', () => { sanitizeNumber(el.inputElevation, true); const v = parseFloat(el.inputElevation.value); el.outElevBadge.textContent = Number.isNaN(v) ? '-- m' : v.toFixed(2) + ' m'; recalculateSummary(); });
+            el.inputBaseClubDist.addEventListener('input', () => { el.inputBaseClubDist.value = el.inputBaseClubDist.value.replace(/[^0-9]/g, ''); recalculateSummary(); });
+            el.inputWindDeg.addEventListener('change', () => {
+                sanitizeNumber(el.inputWindDeg, false);
+                const raw = Math.min(90, Math.max(0, parseFloat(el.inputWindDeg.value) || 0));
+                const theta = state.kind === 'tail' ? (state.side === 'right' ? raw : 360 - raw) : (state.side === 'right' ? 180 - raw : 180 + raw);
+                setWindAngleDeg(theta, true, false);
+            });
+            el.inputSurfaceLie.addEventListener('input', () => {
+                sanitizeNumber(el.inputSurfaceLie, false);
+                const v = Math.min(100, Math.max(50, parseFloat(el.inputSurfaceLie.value) || 100));
+                el.outLiePercent.textContent = v.toFixed(2) + '%'; BallScene.setValue(v); recalculateSummary();
+            });
+            document.querySelectorAll('.shot-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.shot-btn').forEach(b => { b.classList.toggle('selected-sky', b === btn); b.classList.toggle('font-bold', b === btn); b.classList.toggle('font-semibold', b !== btn); });
+                    state.activeShot = btn.dataset.shot || 'dunk-1w';
+                    el.outActiveShotLabel.textContent = btn.textContent.trim();
+                    recalculateSummary(); vibrate(false);
+                });
+            });
+            el.resetAllBtn.addEventListener('click', () => {
+                el.inputHoleDist.value = ''; el.outHoleDistBadge.textContent = '-- หลา';
+                el.inputElevation.value = ''; el.outElevBadge.textContent = '-- m';
+                el.inputBaseClubDist.value = '264'; el.windSpeedSlider.value = '1'; el.outWindSpeedPill.textContent = '1 m';
+                el.inputSurfaceLie.value = '100'; el.outLiePercent.textContent = '100.00%'; BallScene.setValue(100);
+                state.kind = 'tail'; state.side = 'right'; setWindAngleDeg(0, true, false);
+                const dunk = document.querySelector('[data-shot="dunk-1w"]'); if (dunk) dunk.click();
+                setArmed(null); vibrate(true);
+            });
+        }
+
+        function setupGuards() {
+            document.addEventListener('pointerdown', (e) => {
+                if (!state.armed) return;
+                const holder = state.armed === 'dial' ? el.windDialWrapper : el.windSliderBox;
+                if (!holder.contains(e.target)) setArmed(null);
+            }, true);
+            window.addEventListener('pointerup', () => { unlockPageScroll(); el.windSliderBox.classList.remove('is-sliding'); });
+            window.addEventListener('blur', () => { unlockPageScroll(); setArmed(null); });
+        }
+
+        initProtectedBrandLogo();
+        drawWindDial();
+        setupWindDialEvents();
+        setupInputs();
+        setupGuards();
+        syncArmedUI();
+        recalculateSummary();
+    </script>
+</body>
+</html>
